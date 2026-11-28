@@ -57,16 +57,20 @@ deep-research/
 ├── README.md                     # This file
 ├── references/
 │   ├── deep-mode.md              # Detailed subagent orchestration for deep mode
-│   └── source-credibility.md     # Two-axis credibility rubric (read before tiering/citing)
+│   ├── source-credibility.md     # Two-axis credibility rubric (read before tiering/citing)
+│   └── sources-catalog.md        # Domain sources (APIs, MCP servers) the Source plan picks from
 └── evals/
     ├── evals.json                # Calibration eval (frozen planted-source dossier)
-    └── fixtures/                 # Frozen dossier + grader answer key for the eval
+    ├── fixtures/                 # Frozen dossier + grader answer key for the eval
+    ├── source-plan.json          # Source-plan eval: right domain sources per topic, none forced
+    └── check-recipes.py          # Live lint: calls every keyless recipe in the catalog
 ```
 
 ## Key techniques
 
 Built from research into the top open-source deep research implementations (199-biotechnologies, XInTheDark, daymade/claude-code-skills, GPT-Researcher, Anthropic multi-agent patterns):
 
+- **Source plan from a catalog** — before the first search, the skill decides whether a primary record answers the question (trials, papers, filings, statistics, statutes, package or model registries) and picks 1-3 domain sources per sub-question from `references/sources-catalog.md`: 136 rows in 15 domains, each with coverage, credibility grade, access class (keyless / free key / free connector / paid / spend), a call recipe and how to detect availability. It prints one Sources line (ready / would help / spend / web), never blocks on a missing source and never calls a pay-per-request source without the user's go. Craft and opinion questions stay web only
 - **Breadth-first search** — start broad, narrow as uncertainty drops
 - **Two-axis source credibility** — authority (Primary/Secondary/Tertiary) × independence (Independent/Interested/Unknown); production polish ≠ authority; reconciled with the legacy A/B/C tiers in `references/source-credibility.md`
 - **Independent vetting pass** — a second agent that didn't gather grades the sources (separation of duties); degrades safely (unvetted → Unknown=Interested)
@@ -75,7 +79,7 @@ Built from research into the top open-source deep research implementations (199-
 - **Citation hygiene** — no orphan sources, no phantom references
 - **UNION merge** (deep mode) — multiple agents write complete drafts, merge keeps all unique findings
 - **Adversarial review** (deep mode) — contrarian agent attacks conclusions with counter-evidence
-- **12-point pre-publish checklist** — source count, citation audit, diversity, geographic scope, credibility gate, anti-Goodhart, exec-summary caveat
+- **13-point pre-publish checklist** — source count, citation audit, diversity, geographic scope, credibility gate, anti-Goodhart, exec-summary caveat, source plan closed
 
 ## Usage
 
@@ -96,3 +100,14 @@ Built from research into the top open-source deep research implementations (199-
 Copy the `deep-research/` folder to `~/.claude/skills/` (or your skills directory).
 
 Requires: Exa MCP (`web_search_exa` + `web_fetch_exa`; primary search and page reading) or WebSearch (fallback), WebFetch (page reading), Agent tool (deep mode subagents).
+
+Optional, for the source catalog: `curl` and `jq` (POST recipes and large lists); API keys kept as `NAME=value` lines in an env file the catalog calls `ENV_FILE` (for example `~/.claude/.env`, never committed); any MCP servers from the catalog you choose to connect. Without them the keyless recipes still work. Check the recipes against the live APIs with:
+
+```
+python3 -I evals/check-recipes.py hosts   # hosts to allow in a sandbox
+python3 -I evals/check-recipes.py         # exit 1 on a dead, empty, HTML or oversized answer
+```
+
+## Changelog
+
+- **2026-11-28** — Source plan and domain source catalog (`references/sources-catalog.md`): 136 rows of APIs and MCP servers in 15 domains, picked per sub-question before web search, with a Sources line and a "Sources worth connecting" section in the report. New source-plan eval (the skill without the catalog failed most planning expectations; with it every expectation passed over repeated runs) and a live recipe lint, `evals/check-recipes.py`.
