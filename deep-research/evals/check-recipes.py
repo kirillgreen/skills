@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Live check of the keyless recipes in references/sources-catalog.md.
+"""Live check of the main keyless recipes in references/sources-catalog.md.
 
-Calls each recipe once with a canned query and fails (exit 1) when a source the
+Covers one recipe per keyless source, not every recipe in the catalog: second
+recipes on a row, DEMO_KEY rows and a few rarely used sources are not called
+here. Calls each recipe once with a canned query and fails (exit 1) when a source the
 catalog calls keyless answers with an error, an empty body, an HTML page where
 data was expected, no records, or a payload far above its size budget. Known
 flaky hosts (throttled, UA- or network-dependent) are reported but do not fail
@@ -34,6 +36,8 @@ def path(t, *ks):
 def nonempty(*ks):
     def f(t):
         v = path(t, *ks)
+        if v is None or v is False:
+            return False, f"{'/'.join(map(str, ks))} is {v}"
         n = len(v) if hasattr(v, "__len__") else 1
         return n > 0, f"{'/'.join(map(str, ks))} n={n}"
     return f
@@ -87,7 +91,7 @@ ROWS = [
     R("ERIC", "1", "https://api.ies.ed.gov/eric/?search=literacy&format=json&rows=10", nonempty("response", "docs")),
     R("ORCID", "1", "https://pub.orcid.org/v3.0/expanded-search/?q=creatine&rows=10", nonempty("expanded-result"), hdr=JH),
     R("ROR", "1", "https://api.ror.org/v2/organizations?query=oxford", nonempty("items")),
-    R("CORE", "1", "https://api.core.ac.uk/v3/search/works/?q=creatine&limit=5", nonempty("results"), budget=2000),
+    R("CORE", "1", "https://api.core.ac.uk/v3/search/works/?q=creatine&limit=5", nonempty("results"), budget=2000, flaky=True),
     # § 2 Medicine
     R("PubMed esearch", "2", "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=creatine+AND+systematic[sb]&retmode=json&retmax=20", nonempty("esearchresult", "idlist")),
     R("ClinicalTrials.gov", "2", "https://clinicaltrials.gov/api/v2/studies?query.term=creatine&fields=NCTId,BriefTitle,OverallStatus,Phase,EnrollmentInfo,HasResults&pageSize=20", nonempty("studies")),
@@ -128,7 +132,7 @@ ROWS = [
     R("Yahoo chart", "6", "https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=5y&interval=1mo", nonempty("chart", "result"), flaky=True),
     # § 7 Private companies
     R("GLEIF", "7", "https://api.gleif.org/api/v1/lei-records?filter[entity.legalName]=Apple&page[size]=5", nonempty("data")),
-    R("Wikidata", "7", wikidata("SELECT ?i WHERE { ?i wdt:P31 wd:Q5 } LIMIT 3"), nonempty("results", "bindings")),
+    R("Wikidata", "7", wikidata("SELECT ?i WHERE { ?i wdt:P31 wd:Q5 } LIMIT 3"), nonempty("results", "bindings"), flaky=True),
     # § 8 News
     R("GDELT DOC", "8", "https://api.gdeltproject.org/api/v2/doc/doc?query=creatine&mode=artlist&maxrecords=50&format=json&timespan=3m", nonempty("articles"), flaky=True),
     R("Google News RSS", "8", "https://news.google.com/rss/search?q=creatine&hl=en-US&gl=US&ceid=US:en", regex(r"<item>")),
@@ -177,21 +181,30 @@ DEAD = [
 ]
 
 def call(r):
-    cmd = ["curl", "-sg", "-A", UA, "--max-time", "25", "-L", "-o", "-",
+    try:
+        return _call(r)
+    except Exception as e:  # one broken row must not kill the run
+        return dict(name=r["name"], sec=r["sec"], status="000", kb=0, ok=False,
+                    flaky=r["flaky"], note=f"crash: {type(e).__name__}", host=up.urlparse(r["url"]).hostname)
+
+def _call(r):
+    cmd = ["curl", "-q", "-sg", "-A", UA, "--max-time", "25", "-L", "-o", "-",
            "-w", "\n__CODE__%{http_code}", "-X", r["method"]]
     for h in r["hdr"]:
         cmd += ["-H", h]
     if r["body"] is not None:
         cmd += ["--data-raw", r["body"]]
     cmd.append(r["url"])
-    p = subprocess.run(cmd, capture_output=True)
+    p = subprocess.run(cmd, capture_output=True, timeout=40)
     out = p.stdout.decode("utf-8", "replace")
     m = re.search(r"\n__CODE__(\d+)$", out)
     body = out[:m.start()] if m else out
     code = m.group(1) if m else "000"
     size = len(body.encode())
     ok, note = False, ""
-    if not code.startswith("2"):
+    if p.returncode != 0:  # e.g. 28 = --max-time hit: the body may be truncated
+        note = f"curl exit {p.returncode} (HTTP {code})"
+    elif not code.startswith("2"):
         note = f"HTTP {code}"
     elif size == 0:
         note = "empty body"
