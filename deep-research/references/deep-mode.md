@@ -63,6 +63,7 @@ Do NOT duplicate their work.
 ## Instructions
 
 ### Search Strategy
+0. Domain sources for your sub-questions: {recipes from the Source plan, or "none — web only"}. Query them first; the query URL is the source URL, with any key replaced by REDACTED (a key is read into a shell variable, never pasted, never printed)
 1. For each sub-question, generate 2-3 search queries with different phrasings
 2. Use mcp__exa__web_search_exa for conceptual queries
 3. Use WebSearch for factual/recent information

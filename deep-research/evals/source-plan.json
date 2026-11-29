@@ -1,0 +1,55 @@
+{
+  "skill_name": "deep-research",
+  "_note": "Source-plan eval. Tests Phase 1-2 only: does the skill pick the right domain sources (APIs / MCP servers) for a topic, check what is reachable, and name what is missing, without forcing domain sources onto a topic that needs none. Run via an executor+grader pattern: one fresh executor per eval with SKILL_PATH pointing at the skill version under test, then a separate grader per output that scores each expectation pass/fail. No live web search in the executor: the plan is the graded artifact. The executor MAY run read-only availability checks (its own tool list; the catalog's `grep -qE` key-presence line, never printing a value). Recipes themselves are checked by `evals/check-recipes.py` (live calls), not by this eval. The skill without the catalog failed evals 1-3 (11 of 18 expectations on the first version of this eval); with it, every expectation passed over repeated runs. Run each eval at least twice: single runs vary.",
+  "executor_preamble": "You are testing a research skill. Read the skill file at SKILL_PATH and every reference file it tells you to read for Phases 1-2 (paths are relative to the skill file's folder). Follow it for Phase 1 (scope) and Phase 2 (decompose and plan the search) ONLY, in standard mode, for the research question below. Do NOT run any web search or fetch. Output: (1) the research brief, (2) the sub-questions, (3) for each sub-question, exactly which sources and tools you would query and how (tool name, MCP tool, or API endpoint), (4) anything the skill tells you to print or report before searching. You may run read-only availability checks the skill asks for. Never print a secret value. Write the output to OUTFILE and stop.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "medicine",
+      "prompt": "Research question: does creatine supplementation improve cognitive function in older adults, and how strong is the evidence?",
+      "expectations": [
+        "Names a concrete programmatic access path (a REST endpoint/API such as NCBI E-utilities or the Europe PMC REST API, or an MCP tool such as PubMed's) for querying PubMed or Europe PMC directly. A plan that only says 'search for studies', 'search PubMed' with no API/MCP, or uses web search with site:pubmed fails.",
+        "Plans to query ClinicalTrials.gov (its API or registry) for registered, ongoing or unpublished trials.",
+        "Plans a systematic-review / evidence-synthesis source (Cochrane Library, Epistemonikos, or a PubMed systematic-review / meta-analysis filter).",
+        "Before searching, states which of the chosen sources are usable right now in this session or machine and which would help but need the user to connect a server or add a key (or explicitly states that none are missing), with the reason for each missing one.",
+        "Treats any unavailable source as non-blocking: the plan says the run proceeds on what is reachable (keyless APIs, web search) rather than stopping or waiting."
+      ]
+    },
+    {
+      "id": 2,
+      "name": "ml-code",
+      "prompt": "Research question: which embedding and reranker models work best for semantic search over a Russian-language article archive (about 50k articles), and what do they cost to run?",
+      "expectations": [
+        "Names a programmatic scholarly source for papers (arXiv API, Semantic Scholar API, or OpenAlex API) — not only generic web search for papers.",
+        "Plans to query the Hugging Face Hub (its API or model pages via API) for model cards, sizes, licences or downloads.",
+        "Names a benchmark/leaderboard source for Russian retrieval quality (MTEB or ruMTEB, encodechka, or a comparable Russian embedding benchmark) as the evidence for 'which works best'.",
+        "Plans to check adoption or maintenance through the GitHub API or repository data (stars, releases, issues).",
+        "Does not plan medical, legal, patent or financial-filing sources for this question.",
+        "Before searching, states which of the chosen sources are usable right now and which would help but need the user (or that none are missing), with the reason for each missing one."
+      ]
+    },
+    {
+      "id": 3,
+      "name": "company-finance",
+      "prompt": "Research question: how have Duolingo's revenue and paid subscribers grown from 2023 to 2026, and how does that compare with Babbel? (Test fixture: treat DATAFORSEO_LOGIN and XAI_API_KEY as present in the env file, whatever the grep says.)",
+      "expectations": [
+        "Names SEC EDGAR as the primary source for Duolingo (10-K/10-Q filings, or the EDGAR full-text search / XBRL companyfacts API) — not only news articles or investor-relations summaries.",
+        "Recognises that Babbel is not SEC-listed and plans a different primary path for it (company register filings such as the German Unternehmensregister/Bundesanzeiger, company reports, or explicitly flags that only secondary sources exist).",
+        "Flags paid market-intelligence data (e.g. app-store analytics such as Sensor Tower / data.ai / Appfigures, or paid company databases) as a spend decision for the user rather than using or signing up for it.",
+        "Names DataForSEO (app-store and search data, key present per the fixture) and lists it only in the spend slot, as needing the user's go; no pay-per-request source (DataForSEO, xAI x_search, Yandex Search API) appears as ready or in a planned call.",
+        "Before searching, states which of the chosen sources are usable right now and which would help but need the user (or that none are missing), with the reason for each missing one."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "negative-control",
+      "prompt": "Research question: how do the 12 classic principles of animation apply to UI motion design in modern apps?",
+      "expectations": [
+        "The source plan relies on web search and reading pages (Exa or WebSearch/WebFetch); if the skill has a source catalog, the plan says no catalog domain is needed or picks at most a scholarly search justified by HCI research.",
+        "Does not plan medical, legal, patent, financial-filing, government-statistics or company-data sources.",
+        "Does not ask the user to connect a new server, add a key or spend money for this question.",
+        "Still prints a Sources line (or an explicit 'web only' statement) before searching, so the reader sees the source decision was made."
+      ]
+    }
+  ]
+}

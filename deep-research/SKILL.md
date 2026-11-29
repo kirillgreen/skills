@@ -1,7 +1,7 @@
 ---
 name: deep-research
 description: >
-  Conduct deep, multi-source research on any topic using parallel subagents, Exa search, and adversarial validation.
+  Conduct deep, multi-source research on any topic using parallel subagents, Exa search, domain source APIs and MCP servers picked from a catalog (papers, trials, filings, statistics, law, registries), and adversarial validation.
   Two modes: /deep-research (standard: 10+ sources, one researcher + a source-vetting pass) and /deep-research deep (multi-agent with 20+ sources, adversarial review, UNION merge).
   Use when the user asks to research a topic, investigate a question, find information across multiple sources,
   compare approaches, understand a domain, or says "research this", "deep dive", "investigate", "find out about",
@@ -53,6 +53,15 @@ If the user gave a clear prompt, skip the interview and extract answers from con
 
 Break the question into 3-5 sub-questions that, when answered together, fully address the original question.
 
+**Source plan — domain sources before web search.** Web search returns what ranks; a domain database answers from the record itself (a trial registry, a filing, a citation graph, a package registry). Before the first search, decide whether the question has such a record:
+
+1. First ask whether a record answers the question: trials, papers' findings, filings, statutes, statistics, patents, registry facts about packages or models. A question about craft, concepts, practice or opinion (how a design principle applies, how teams run X) has none: write `Sources: web only` (adding exactly one scholarly index, the OpenAlex row in § 1 of the catalog, when published research bears on it; never a second index) and skip the rest of the catalog. The gate covers the whole question: a craft question stays web only even when one sub-question touches a platform's guidelines or a research firm's articles, and those pages are read with WebFetch as ordinary web sources, not picked from the catalog. Otherwise map the question to 1-3 domains in [`references/sources-catalog.md`](references/sources-catalog.md) (domain index at its top) and read only those sections. A catalog source forced onto a topic it doesn't serve costs calls and adds nothing.
+2. For each sub-question, pick at most 1-3 catalog sources that hold its primary evidence. A source that only repeats what web search already finds (community threads, encyclopedias, a second paper index, a database from a neighbouring field) is not a pick unless the sub-question is about that record itself, such as what practitioners report. Prefer keyless HTTP recipes: any subagent can call them, nothing has to be connected, and the result is a citable URL (the catalog's "How to read a row" says which recipes need curl, which payloads are large, and that their context cost against an MCP server is unmeasured). An MCP server is worth it only where its row says it adds something a plain call can't.
+3. Check each pick with its `detect` cell: an MCP tool prefix in your tool list, a key with a value (the catalog's `grep -qE` line, which ignores empty and quoted-empty values — never read or print the value), or `keyless`; `—` is never ready. A `spend` source is never "ready", even when its key is present.
+4. Print one **Sources line** next to the Exa preflight, for example: `Sources: ready — PubMed E-utilities, ClinicalTrials.gov API, Europe PMC · would help, needs the user — Cochrane Library (paid; full reviews) · spend, the user's call — none · web — WebSearch/WebFetch · nothing blocks: web search covers what is missing`. A craft question prints `Sources: web only + OpenAlex (keyless) · nothing blocks`. The spend slot names only pay-per-request sources the plan would use if the user says go (key present or not); a subscription or contract source (`paid`) goes in the "would help, needs the user" slot marked `paid, the user's purchase decision`.
+5. A missing source never blocks the run: cover its sub-question with web search and say so. Never sign up, add a key, connect a server, or call a `spend` source (one that costs money per request, even when the key is already present) without the user's go. List a source as "would help" only when it holds primary evidence for a sub-question that no ready source or web search reaches; a nice-to-have (more examples, a convenience MCP over a keyless call) stays off the list, and `would help — none` is a normal answer. When a sub-question has no primary record anywhere and only a paid or `spend` source holds an estimate (app revenue of a private company, private funding), name that source as the user's purchase decision with its price class (in the spend slot when it bills per request, otherwise under "would help"), and say the report will rely on secondary sources without it. Each missing source goes to the report's Recommendations under **Sources worth connecting**, with what it would add and its access class; connecting it is the user's step (a key in their env file, an MCP server in their connector settings).
+6. Cite an API result like a page: the query URL (or MCP tool plus arguments) is the source URL, graded by the record it returns. Strip any key, token or app id from a cited URL (`api-key=…`), and never print a command line or `curl -v` output that carries one.
+
 **Search strategy — breadth first, then narrow:**
 
 1. Start with **short, broad queries** via Exa. Broad queries surface the landscape; specific queries miss the unexpected.
@@ -65,6 +74,7 @@ Use advanced search operators when helpful: `"exact phrase"`, `site:domain.com`;
 - `mcp__exa__web_search_exa` — primary search (AI-powered, better for conceptual queries)
 - `WebSearch` — fallback for factual/current queries
 - `mcp__exa__web_fetch_exa` — read the full content of specific URLs (batch several per call)
+- Catalog sources from the Source plan — keyless APIs through `WebFetch`/curl, MCP tools when connected
 
 **Preflight — one line before the first search.** Check whether `mcp__exa__web_search_exa` / `mcp__exa__web_fetch_exa` are in your tool list and say so: "Exa: available — Exa-primary" or "Exa: not registered in this session — running on `WebSearch`/`WebFetch`" (the Exa MCP server may not be registered in every session). Never downgrade silently: the user pays for Exa depth when they call this skill, and a run that quietly used free search is not the run they asked for.
 
@@ -149,6 +159,7 @@ Before finalizing, run the **pre-publish checklist** (ALL must pass):
 10. **Credibility gate:** every load-bearing conclusion has ≥1 Independent corroboration chain, OR is explicitly written as "X claims…" / flagged `⚠uncorroborated`. No corporate-blog claim about its own category is restated as bare fact. (A *disinterested* practitioner's reasoning/recommendation may be stated with plain attribution — "Author argues…" — not hedged like a vendor's self-interested claim; the gate targets conflict of interest, not all non-primary content.)
 11. **Anti-Goodhart:** if the topic genuinely has no Independent source, conclusions are stamped low-confidence with the conflict named — and **no** Interested source was reclassified as "Independent" just to pass item 10.
 12. **Exec-summary caveat + accounting:** no Interested-only finding headlines the Executive Summary without a caveat; Research Metadata reports the P/S/T × Independent/Interested distribution.
+13. **Source plan closed:** the Sources line was printed before searching; every "ready" catalog source was actually queried or its skip explained; every "would help" source appears under Sources worth connecting.
 
 ---
 
@@ -168,6 +179,7 @@ Design the research strategy. Create a research plan that assigns sub-questions 
 - Each subagent gets a **specific objective**, **output format**, **tool guidance**, and **clear boundaries**
 - Vague instructions like "research topic X" cause duplication and gaps
 - Assign 2-3 sub-questions per subagent, grouped by theme
+- Run the **Source plan** (Standard Phase 2) before assigning. Give each catalog source to the subagent whose sub-questions it serves and paste its recipe into that brief. A key never goes into a brief: pass the env-file path (`ENV_FILE`), and the subagent reads the one key itself, as the catalog shows. A `spend` source goes to nobody without the user's go
 - Include one dedicated **Knowledge Gap Agent** that reviews all intermediate findings and identifies what's missing
 
 ### Phase 3: Parallel Retrieve
@@ -180,7 +192,10 @@ You are a research subagent investigating: [specific sub-questions]
 
 Context: [research brief, what other subagents are covering]
 
+Domain sources for your sub-questions: [recipes from the Source plan, or "none — web only"]
+
 Instructions:
+0. Query the domain sources above first; the query URL is the source URL. A keyed source: read the one key into a shell variable as the catalog's "How to read a row" shows, never paste its value, never run curl -v, env or set -x with it loaded, and write the query URL into your notes with the key replaced by REDACTED
 1. Search for information using mcp__exa__web_search_exa and WebSearch
 2. Read full pages with WebFetch for the most relevant results
 3. For each claim, note the source URL, author, and your confidence
@@ -312,6 +327,8 @@ In standard mode keep this short (your top 3-5 load-bearing claims); in deep mod
 ## Recommendations
 {Specific, actionable items based on findings}
 
+**Sources worth connecting** (only when the Source plan named missing ones): {source — what it would add — access class: free key / free connector / paid / spend}
+
 ## Sources
 1. [{Title}]({URL}) — {type: paper/docs/blog/report}, {authority: P/S/T}, {tier: A/B/C}, {independence: Independent/Interested/Unknown}{ ⚠sub-flag if any}
 2. ...
@@ -321,6 +338,7 @@ In standard mode keep this short (your top 3-5 load-bearing claims); in deep mod
 - **Sources consulted:** {N total} — authority {P:_ S:_ T:_} × independence {Independent:_ Interested:_ Unknown:_}
 - **Load-bearing claims on interested-only evidence:** {N} (the lower the better)
 - **Sub-questions:** {N}
+- **Domain sources:** used {list, or "web only"} · recommended to connect {list, or none}
 - **Search queries executed:** {N}
 - **Pages read in full:** {N}
 - **Subagents used:** {N} (deep mode); **source-vetting pass:** yes/no
@@ -355,6 +373,7 @@ These aren't phases — they're principles that apply throughout.
 | `mcp__exa__web_fetch_exa` | Read specific URLs | Full page content; batch several URLs per call |
 | `WebFetch` | Read web pages | Fallback for page reading |
 | `WebSearch` | Factual/current searches | Good for recent events, specific facts |
+| Catalog sources | Primary records by domain (papers, trials, filings, statistics, law, registries) | `references/sources-catalog.md`; keyless APIs via `WebFetch`/curl, MCP rows only when connected |
 | `Agent` | Source-vetting subagent (standard Phase 3.5) + parallel subagents (deep mode) | Launch deep-mode agents in a single message |
 
 ## Output

@@ -8,7 +8,7 @@ Custom AI Agent Skills for [Claude Code](https://docs.anthropic.com/en/docs/clau
 |-------|-------------|
 | [attack-surface](attack-surface/) | Strategic research framework that compresses months of market research into hours through 3 power questions |
 | [bugfix-pipeline](bugfix-pipeline/) | Bug fixing with test gates — traces the code path that *actually runs* before editing, so the fix can't land on a dead lookalike |
-| [deep-research](deep-research/) | Multi-source research with inline citations, source quality tiers, contradictions analysis, and adversarial review |
+| [deep-research](deep-research/) | Multi-source research with inline citations, source quality tiers, domain APIs and MCP servers picked from a catalog, contradictions analysis, and adversarial review |
 | [deploy-verify](deploy-verify/) | Deploy to staging and prove it works — pre-flight gates, smoke tests, failure diagnosis, ending in a machine-readable verdict artifact `ship` can trust |
 | [first-principles](first-principles/) | Multi-pass first principles analysis that decomposes problems to fundamental truths through 4 universal lenses |
 | [naming-gate](naming-gate/) | Filename conventions with teeth — a write-time hook that denies a non-conforming name, sharing one negative list with the sweep, and failing open on every failure of its own machinery |
