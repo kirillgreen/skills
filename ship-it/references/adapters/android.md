@@ -21,7 +21,7 @@ release-DI / R8 minification). No staging → the gate IS the pre-merge net.
 
 ## Phase 5 — confirm
 
-One authorization (SKILL Phase 5: the operator's `/ship` or trigger word, else "ship it"). The merge to `main` crosses the guard **once** (under it,
+One authorization (SKILL Phase 5: the operator's `/ship-it` or trigger word, else "ship it"). The merge to `main` crosses the guard **once** (under it,
 after the behind-main check). The AAB build / Play upload never cross the guard.
 
 ## Phase 6 — release

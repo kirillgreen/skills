@@ -22,7 +22,7 @@ test that would DDL production.
 
 ## R3 — `gh pr checks` triage
 
-Exit 8 (pending) → wait/poll (real suites take minutes; running `/ship` right
+Exit 8 (pending) → wait/poll (real suites take minutes; running `/ship-it` right
 after a push must not read "still running" as failure). "No checks reported" →
 WARN/skip (new repos, PoCs with no CI yet). Only a true `fail` → block. Never
 "non-zero = red".
@@ -69,8 +69,8 @@ an unauthenticated 200. Where the recipe says `authed-roundtrip`, carry
 `/deploy-verify` ends by writing its verdict to a **file artifact** (not a grepped
 narrative line — an LLM skill's prose is not a machine contract). The artifact
 carries `{verified-SHA, branch, run-id, ISO-timestamp}`, written atomically
-(temp → rename). **`/ship` mints the `run-id` and passes it (`--run-id=<nonce>`)**;
-`/deploy-verify` writes to exactly that path; `/ship` reads exactly that path — a
+(temp → rename). **`/ship-it` mints the `run-id` and passes it (`--run-id=<nonce>`)**;
+`/deploy-verify` writes to exactly that path; `/ship-it` reads exactly that path — a
 caller cannot otherwise learn a callee-chosen nonce, and two runs on the *same* SHA
 can't be disambiguated without it. The engine trusts a `PASS` only after asserting:
 SHA == the SHA it is about to ship, `run-id` == the nonce it passed, AND the

@@ -1,6 +1,6 @@
 # recipe-schema.md — the `## Release recipe` block
 
-Every project that `/ship` releases declares a `## Release recipe` block in its
+Every project that `/ship-it` releases declares a `## Release recipe` block in its
 project META. The engine reads it; the recipe supplies the platform/language
 truth so the engine stays platform-agnostic. **Any unknown or missing field is
 fail-closed** — the engine treats it as NO-GO / no-irreversible-step, never as

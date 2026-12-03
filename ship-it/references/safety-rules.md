@@ -1,6 +1,6 @@
-# safety-rules.md — the do-not-cross list for /ship
+# safety-rules.md — the do-not-cross list for /ship-it
 
-`/ship` crosses the merge guard and touches production across platforms. These
+`/ship-it` crosses the merge guard and touches production across platforms. These
 override speed and convenience every time. When a rule conflicts with shipping
 faster, the rule wins. (Mechanics + per-recipe nuance: `engine-invariants.md`.)
 
@@ -20,7 +20,7 @@ a guard, every rule below still applies as discipline; the token is simply a no-
 
 The guard is fail-closed and it does **not** know what the operator said. Crossing it
 requires BOTH the token on the exact command AND the task carrying the operator's
-authorization: their own `/ship`, or an instruction that opened this task with a
+authorization: their own `/ship-it`, or an instruction that opened this task with a
 release trigger word (SKILL.md Phase 5), or — when neither exists — their "ship it"
 reply to the Phase-5 report. That authorization is
 **task-scoped**: valid until the task is reported done, after compaction (record
@@ -85,9 +85,9 @@ only once the recipe (which encodes the landmines) exists.
 
 ## 9. Stay in lane
 
-- **iOS App Store / Android Play final Submit are human steps** — `/ship` stops at
+- **iOS App Store / Android Play final Submit are human steps** — `/ship-it` stops at
   upload (iOS) / blocked-upload (Android) and drafts the notes for approval.
-- **Session cleanup / teardown → `/wrap-up`**, not `/ship`.
+- **Session cleanup / teardown → `/wrap-up`**, not `/ship-it`.
 - **Staging-only smoke → `/deploy-verify`** directly.
 - **GitLab/SSH-hosted projects are unsupported** by the gh-path — refuse
   with a clear message, don't pretend.
