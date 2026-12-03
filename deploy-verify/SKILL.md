@@ -6,7 +6,7 @@ description: >
   live URL, diagnoses failures, and ends by writing a machine-readable verdict
   artifact that a release orchestrator can trust. Use for "/deploy-verify", "deploy
   and test", "deploy to staging", "verify deployment", "pre-flight check". Do NOT use
-  for a plain git push with no verification, or for a production release (use /ship).
+  for a plain git push with no verification, or for a production release (use /ship-it).
 ---
 
 # /deploy-verify — Deploy and Verify Workflow
@@ -21,9 +21,9 @@ Pre-flight checks → deploy to staging/preview → smoke test → diagnose fail
   worth smoke-testing. Anything that answers those works.
 - **Platforms** (Railway, Vercel, Convex, Replit) are the ones wired here; the
   detection table is data, not logic — add a row for yours.
-- **Step 6's verdict artifact is the contract with `/ship`.** If you use this skill
-  standalone you can ignore it; if you use `/ship`, do not change the filename shape
-  or the field names — `/ship` matches on SHA, `run_id` and timestamp, and a mismatch
+- **Step 6's verdict artifact is the contract with `/ship-it`.** If you use this skill
+  standalone you can ignore it; if you use `/ship-it`, do not change the filename shape
+  or the field names — `/ship-it` matches on SHA, `run_id` and timestamp, and a mismatch
   is treated as NO-GO by design.
 
 ## Instructions
@@ -57,7 +57,7 @@ Run all checks and collect into a results table:
    directly). If that host is a forbidden prod host (`rlwy.net`, a Railway-internal
    host, the project's prod DB) with no safe `TEST_DATABASE_URL`/override actually
    wired into the test process, **ERROR — do not run** (name the cause). When invoked
-   by `/ship` with a recipe, run the recipe's **exact** `verify_before` command;
+   by `/ship-it` with a recipe, run the recipe's **exact** `verify_before` command;
    never fall back to an auto-detected `npm test`. Then run the framework's tests — CRITICAL
    *(Standalone behavior change: this gate may now ERROR a standalone `/deploy-verify`
    whose tests connect to a forbidden prod host — a safety win, not a regression.)*
@@ -153,14 +153,14 @@ Output a markdown report:
 [Root cause and fix recommendation]
 ```
 
-### Step 6: Verdict artifact (deterministic machine contract for /ship)
+### Step 6: Verdict artifact (deterministic machine contract for /ship-it)
 
-The markdown report above is for humans. `/ship` must not grep narrative prose (an
+The markdown report above is for humans. `/ship-it` must not grep narrative prose (an
 LLM report is not a machine contract). So **also** end by writing a deterministic
 verdict **file artifact**, written atomically (temp file → `mv`/rename), to a path
 **unique per PR/session** so a parallel session can't read a stale or clobbered one.
-**When invoked by `/ship`, it passes `--run-id=<nonce>` — use THAT exact run-id in the
-path** so `/ship` reads exactly this file (a caller can't learn a callee-chosen nonce);
+**When invoked by `/ship-it`, it passes `--run-id=<nonce>` — use THAT exact run-id in the
+path** so `/ship-it` reads exactly this file (a caller can't learn a callee-chosen nonce);
 standalone, generate your own run-id:
 
 ```
@@ -182,7 +182,7 @@ standalone, generate your own run-id:
 `verdict` rules: `PASS` only if every CRITICAL gate passed and smoke is green;
 `WARN` if green but with env-gap / pending-migration; `FAIL` if a CRITICAL gate or
 smoke failed; `ERROR` if verification couldn't complete (incl. the DB-safety gate
-firing). `/ship` trusts a `PASS` only after asserting `verified_sha` == the SHA it
+firing). `/ship-it` trusts a `PASS` only after asserting `verified_sha` == the SHA it
 is about to ship AND `timestamp` is within a recency window AND the path is this
 run's; stale/mismatched/missing → NO-GO. Standalone runs write it too (harmless;
 useful for audit).

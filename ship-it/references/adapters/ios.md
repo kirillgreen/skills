@@ -96,5 +96,5 @@ Store review + Submit are human/async.
 ## Stay in lane
 
 The human owns: Submit for Review (irreversible), the user-facing What's New copy, and
-creating a not-yet-existing ASC app. `/ship` stops at "uploaded + VALID + version
+creating a not-yet-existing ASC app. `/ship-it` stops at "uploaded + VALID + version
 prepared + notes drafted".

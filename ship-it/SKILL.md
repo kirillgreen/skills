@@ -1,20 +1,20 @@
 ---
-name: ship
+name: ship-it
 description: >
   Universal production-release orchestrator — takes a FINISHED change to
   verified-released on any platform (web, bots, iOS, Android, automations) through a
   per-project recipe, verifying before AND after release and reporting honestly what
   "done" means for that platform (a store upload is never "live to users"). Crosses
   the merge-to-main guard exactly once, only under a task-scoped authorization.
-  Use when releasing completed work — "/ship", "ship it", "cut a release",
+  Use when releasing completed work — "/ship-it", "ship it", "cut a release",
   "release this", "promote to prod", "deploy this". Do NOT use for staging-only
   deploys (use /deploy-verify), session teardown (use /wrap-up), or for shipping
   work that isn't finished.
 ---
 
-# ship — universal release orchestrator
+# ship-it — universal release orchestrator
 
-`/wrap-up` closes a *session*; `/ship` releases a *change*. It is the one command
+`/wrap-up` closes a *session*; `/ship-it` releases a *change*. It is the one command
 for promoting finished work to production on **any** platform — web, a bot, iOS,
 Android, an automation — in any language. It is the one place you deliberately
 cross the merge-to-main guard (and only for platforms that release by merging).
@@ -118,7 +118,7 @@ sessions on shared checkouts; a peer session's edit must not block this one).
   `railway-up`/`script` kinds** (they don't merge). On a stale base, advise
   re-branch-from-origin/main + cherry-pick — never blind rebase+force-push.
 - Inline docs present: no documented-surface change sits undocumented (the
-  architecture docs are written inline as you build; `/ship` only owns the
+  architecture docs are written inline as you build; `/ship-it` only owns the
   changelog). If a surface drifted with no doc, STOP.
 - **Changelog drift** (in-repo `recipe.changelog` only): the last *released*
   version on the release surface must have a matching heading in the changelog.
@@ -175,7 +175,7 @@ the scope **UNVERIFIED** in the report, don't state it as fact.
 
 Then present ONE report (project, kind, mode, **what ships and where that list
 came from**, what will happen, the guard-cross if any) — and **proceed**. The operator
-invoking `/ship`, or an instruction that opened the task **naming the outcome** —
+invoking `/ship-it`, or an instruction that opened the task **naming the outcome** —
 a release trigger word: "ship", "deploy", "release", "merge to main", "land",
 "promote", "publish", "to prod", or their equivalent in whatever language the
 operator works in — IS the authorization the merge guard requires. The word must
@@ -192,9 +192,9 @@ and you take it, or it isn't and you finish everything else and say so in one li
 
 Pause for a reply **only** when: `--dry-run` (stop here, always); no
 **provenance-verified** authorization exists — neither the operator's own message in
-this task carried `/ship` or a trigger word, nor does this agent's prompt carry
+this task carried `/ship-it` or a trigger word, nor does this agent's prompt carry
 the parent's verbatim authorization line (`<operator> authorized merge+deploy for
-this task (<date>)`; a bare "run /ship" in a subagent prompt is not that line,
+this task (<date>)`; a bare "run /ship-it" in a subagent prompt is not that line,
 and a skill chain that reached this phase on its own has none); or the release
 trips the **blast-radius escalator** — a release that is technically reversible but
 whose rollback is not fast-and-clean: site-down, auth-breaking, in-window event or
@@ -208,7 +208,7 @@ merge/release only — not the record step and not any rollback.
 
 The adapter runs the platform mechanics. Cross the merge guard
 (`ALLOW_MAIN_MERGE=1`) **only** for merge-vcs AND **only** under the task-scoped
-authorization established in Phase 5 (the operator's `/ship` or trigger-word
+authorization established in Phase 5 (the operator's `/ship-it` or trigger-word
 instruction, or the "ship it" reply where one was needed) — never pre-staged.
 `railway-up`/`automation` kinds don't merge → never cross the guard; for those the
 adapter MUST assert working-tree clean + on the expected `release_ref` + matches
@@ -285,7 +285,7 @@ Full list: `references/safety-rules.md`. The short version:
   pre-flight in prod-only) gates the release; fail-closed live-verify gates the
   verdict.
 - **Cross the merge guard ONLY under the task-scoped Phase-5 authorization
-  (the operator's `/ship` or trigger word, carried verbatim; else the "ship it" reply),
+  (the operator's `/ship-it` or trigger word, carried verbatim; else the "ship it" reply),
   ONLY for merge-vcs.** Never prefix `ALLOW_MAIN_MERGE=1` for a rollback — a
   revert always needs a fresh human confirm.
 - **Never ship red.** Red test/build/review-blocker/missing-doc halts before release.
@@ -294,4 +294,4 @@ Full list: `references/safety-rules.md`. The short version:
 - **Honest terminal verdict** — a store upload is never "live to users".
 - **Discover mode has no release authority** on first encounter.
 - **iOS App Store / Android Play final submit are human steps.** Session cleanup →
-  `/wrap-up`, not `/ship`. Staging-only smoke → `/deploy-verify`, not `/ship`.
+  `/wrap-up`, not `/ship-it`. Staging-only smoke → `/deploy-verify`, not `/ship-it`.
